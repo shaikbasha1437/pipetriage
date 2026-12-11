@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install the package with test extras
+        run: python -m pip install -e ".[test]"
+      - name: Lint
+        run: |
+          ruff check src tests scripts
+          ruff format --check src tests scripts
+      - name: Tests and coverage (Python engine, graph, CLI, hygiene)
+        run: python -m pytest --cov --cov-report=term-missing
+      - name: Browser demo parity under Node
+        run: |
+          node --check docs/pipetriage.js
+          node --check docs/demo.js
+          python -m pytest tests/test_demo.py -q -p no:cacheprovider
+      - name: The bundled sample finds its planted root causes
+        working-directory: ${{ runner.temp }}
+        run: |
+          pipetriage sample -o sample
+          status=0
+          pipetriage triage sample/incident.json --decisions sample/decisions.json --json report.json > out.txt || status=$?
+          cat out.txt
+          test "$status" -eq 1
+          grep -q "Lineage: 24 nodes, 25 edges; 5 root causes, 12 victims, 7 healthy" out.txt
+          grep -q "FAIL: 5 root causes, 12 downstream victims, 10 actions (0 waiting for approval)" out.txt
+          grep -q "Rerun plan: 17 tables in 5 waves" out.txt
+          status=0
+          pipetriage triage sample/incident.json --review pause --state review.json > paused.txt || status=$?
+          test "$status" -eq 3
+          pipetriage resume review.json --approve-all --fail-on never | tail -1 | grep -q "(0 waiting for approval)"
+          pipetriage graph | grep -q "human_review"
+      - name: Build and check the distribution
+        if: matrix.python-version == '3.13'
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+
+  pages-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Demo page has no forbidden wording
+        run: |
+          python - <<'PY'
+          import re, sys
+          from pathlib import Path
+          patterns = [
+              r"\bF" + r"-1\b", r"\bO" + r"-1\b", r"(?i)\bim" + r"migr" + r"ation\b",
+              r"(?i)project\s+\d+\s+of\s+\d+",
+          ]
+          fails = []
+          for path in Path("docs").rglob("*"):
+              if not path.is_file():
+                  continue
+              text = path.read_text(encoding="utf-8", errors="ignore")
+              for pat in patterns:
+                  for m in re.finditer(pat, text):
+                      fails.append(f"{path}: {m.group(0)}")
+          if "<" + "\\/" in Path("docs/index.html").read_text(encoding="utf-8"):
+              fails.append("docs/index.html: escaped closing tag")
+          print(f"fail {len(fails)}")
+          if fails:
+              print("\n".join(fails))
+              sys.exit(1)
+          PY

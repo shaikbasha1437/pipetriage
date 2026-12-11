@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pipetriage"
+version = "0.1.0"
+description = "Data pipeline triage agent built on LangGraph: find root causes in a failed DAG run, separate them from cascading victims, and plan a reviewed backfill."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Basha Shaik" }]
+keywords = [
+  "data-pipeline",
+  "etl",
+  "elt",
+  "data-quality",
+  "lineage",
+  "root-cause-analysis",
+  "incident-triage",
+  "backfill",
+  "langgraph",
+  "human-in-the-loop",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Database",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: System :: Monitoring",
+  "Typing :: Typed",
+]
+dependencies = [
+  "langgraph>=1.0,<2",
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai>=1.0,<2"]
+test = ["pytest>=7", "pytest-cov>=4", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/shaikbasha1437/pipetriage"
+Source = "https://github.com/shaikbasha1437/pipetriage"
+Issues = "https://github.com/shaikbasha1437/pipetriage/issues"
+Changelog = "https://github.com/shaikbasha1437/pipetriage/blob/main/CHANGELOG.md"
+Demo = "https://shaikbasha1437.github.io/pipetriage/"
+
+[project.scripts]
+pipetriage = "pipetriage.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pipetriage"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/pipetriage", "tests", "examples", "scripts", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.coverage.run]
+source = ["pipetriage"]
+branch = true
+omit = ["*/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pipetriage: LangGraph data pipeline triage, in your browser</title>
+<meta name="description" content="Triage a failed data pipeline run: separate root causes from cascading victims, see the blast radius, approve the high-risk backfills and get a topological rerun plan. Runs entirely in your browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>pipetriage <span class="ver" id="ver"></span></h1>
+    <p class="lede">A LangGraph agent that triages a failed data pipeline run. It reads the lineage DAG, task runs and table metrics, tells the <b>root causes</b> apart from the <b>cascading victims</b>, measures each root's blast radius, and plans fixes and backfills. High-risk actions stop at a human review gate.</p>
+    <p class="links"><a href="https://github.com/shaikbasha1437/pipetriage">Source on GitHub</a> · This page is a JavaScript port of the Python package and runs entirely in your browser. Nothing is uploaded and no model is called.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="input">
+    <h2>1. Incident bundle</h2>
+    <p class="muted">The sample is a made-up nightly warehouse run with five planted root causes, twelve downstream victims and a few healthy decoys. Edit the JSON or paste your own bundle.</p>
+    <div class="row">
+      <button id="load-sample" type="button">Load sample incident</button>
+      <label>Approval needed at risk
+        <select id="approve-risk">
+          <option value="high" selected>high</option>
+          <option value="medium">medium</option>
+          <option value="low">low</option>
+          <option value="none">none (auto-approve)</option>
+        </select>
+      </label>
+      <label>Wide blast radius at <input id="wide-blast" type="number" min="1" value="5"> tables</label>
+      <button id="run" type="button" class="primary">Run triage</button>
+    </div>
+    <details id="editor-box">
+      <summary>Edit the bundle JSON</summary>
+      <textarea id="editor" spellcheck="false" aria-label="Incident bundle JSON"></textarea>
+    </details>
+    <div id="error" class="error" hidden></div>
+  </section>
+
+  <section class="card" id="trace-card">
+    <h2>2. LangGraph state trace</h2>
+    <ol id="trace" class="trace"></ol>
+    <p class="muted small">Dashed arrows in the real graph are conditional edges: a healthy run goes from <code>detect_anomalies</code> straight to <code>report</code>, and <code>human_review</code> only runs when an action needs approval or decisions were supplied. At <code>human_review</code> the graph calls <code>interrupt()</code> and waits for <code>Command(resume=...)</code>.</p>
+  </section>
+
+  <section class="card" id="summary-card" hidden>
+    <h2>3. What happened</h2>
+    <div id="stats" class="stats"></div>
+    <div class="two">
+      <div>
+        <h3>Anomalies by kind</h3>
+        <div id="kinds" class="bars"></div>
+      </div>
+      <div>
+        <h3>Root causes</h3>
+        <div id="roots"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="dag-card" hidden>
+    <h2>4. Lineage and blast radius</h2>
+    <p class="legend"><span class="dot root"></span>root cause <span class="dot victim"></span>victim <span class="dot healthy"></span>healthy <span class="muted">· hover or click a node; a root's blast radius lights up</span></p>
+    <div class="dag-scroll"><svg id="dag" role="img" aria-label="Lineage DAG"></svg></div>
+    <div id="node-detail" class="detail muted">Click a node to see its anomalies.</div>
+  </section>
+
+  <section class="card" id="review-card" hidden>
+    <h2>5. Human review gate <span class="badge">interrupt()</span></h2>
+    <p class="muted">The graph is paused inside <code>human_review</code>. Decide each action and resume it. A backfill only runs when its root's fix is approved too.</p>
+    <div class="row">
+      <button id="use-sample-decisions" type="button">Use the sample's decisions</button>
+      <button id="approve-all" type="button">Approve all</button>
+      <button id="reject-all" type="button">Reject all</button>
+    </div>
+    <div id="pending"></div>
+    <div class="row"><button id="resume" type="button" class="primary">Resume the graph</button></div>
+  </section>
+
+  <section class="card" id="plan-card" hidden>
+    <h2>6. Remediation and backfill plan</h2>
+    <div id="actions"></div>
+    <h3>Rerun order</h3>
+    <div id="waves"></div>
+    <div id="held"></div>
+    <div id="answer-key"></div>
+  </section>
+
+  <section class="card" id="report-card" hidden>
+    <h2>7. Report</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" data-fmt="text" class="on">Text</button>
+      <button type="button" data-fmt="markdown">Markdown</button>
+      <button type="button" data-fmt="json">JSON</button>
+      <button type="button" id="copy">Copy</button>
+    </div>
+    <pre id="report" class="report"></pre>
+  </section>
+</main>
+
+<footer class="wrap muted small">
+  <p>MIT licensed. All tables, teams, log lines and numbers in the sample are invented. pipetriage reads exported metadata; it is not affiliated with any orchestrator or warehouse vendor.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="pipetriage.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

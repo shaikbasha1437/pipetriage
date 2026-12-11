@@ -1,0 +1,40 @@
+# Triage a failed nightly run and put the report in the job summary.
+# Assumes an earlier step (or job) exported the run into incident.json: lineage from your
+# orchestrator, task statuses and logs, and table metrics from your warehouse.
+name: Pipeline triage
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Nightly warehouse run"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install git+https://github.com/shaikbasha1437/pipetriage.git
+      - name: Export the incident bundle
+        run: ./scripts/export_incident.sh > incident.json   # your own export
+      - name: Triage
+        run: |
+          status=0
+          # decisions.json is reviewed and committed by the on-call engineer; anything not in it
+          # stays pending and its backfill is held.
+          pipetriage triage incident.json --decisions ops/decisions.json \
+            --markdown triage.md --json triage.json || status=$?
+          cat triage.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: triage-report
+          path: triage.json
