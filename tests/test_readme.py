@@ -26,6 +26,12 @@ def test_readme_lists_the_sample_and_install_line():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     b = _builder()
     assert b.planted() in readme and b.victims() in readme and b.decoys() in readme
-    assert "pip install git+https://github.com/shaikbasha1437/pipetriage.git\n" in readme
+    assert "pip install pipetriage\n" in readme
+    assert 'pip install "pipetriage[openai]"' in readme
+    assert (
+        "[![PyPI](https://img.shields.io/pypi/v/pipetriage)](https://pypi.org/project/pipetriage/)"
+        in readme
+    )
+    assert "not on PyPI yet" not in readme
     assert "not affiliated" in readme
     assert "https://shaikbasha1437.github.io/pipetriage/" in readme

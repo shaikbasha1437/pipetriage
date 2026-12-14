@@ -1,5 +1,6 @@
 # pipetriage
 
+[![PyPI](https://img.shields.io/pypi/v/pipetriage)](https://pypi.org/project/pipetriage/)
 [![CI](https://github.com/shaikbasha1437/pipetriage/actions/workflows/ci.yml/badge.svg)](https://github.com/shaikbasha1437/pipetriage/actions/workflows/ci.yml)
 [![Demo](https://img.shields.io/badge/demo-in%20your%20browser-6aa8ff)](https://shaikbasha1437.github.io/pipetriage/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/shaikbasha1437/pipetriage/blob/main/LICENSE)
@@ -13,13 +14,15 @@ The analysis is deterministic rules by default, so it runs offline in tests, CI 
 ## Quick start
 
 ```sh
-pip install git+https://github.com/shaikbasha1437/pipetriage.git
+pip install pipetriage
 pipetriage demo                      # triage the bundled sample incident
 pipetriage sample                    # or write it to pipetriage-sample/ and run it yourself
 pipetriage triage pipetriage-sample/incident.json --decisions pipetriage-sample/decisions.json
 ```
 
-pipetriage needs Python 3.11 or newer, because LangGraph 1.x does. It is not on PyPI yet.
+pipetriage needs Python 3.11 or newer, because LangGraph 1.x does.
+
+To install from the repository instead: `pip install git+https://github.com/shaikbasha1437/pipetriage.git`.
 
 The sample is a made-up nightly warehouse run (orders, payments, customers, web events, inventory) with five root causes planted on purpose, twelve tables that fail or degrade because of them, and a few healthy decoys. Its `decisions.json` holds a reviewer's answers for the four actions the default policy holds back. `pipetriage demo` prints:
 
@@ -299,7 +302,7 @@ Wrap the answer as `{"decisions": {...}}`, because LangGraph reads a bare dict p
 ## Using a real model
 
 ```sh
-pip install "pipetriage[openai] @ git+https://github.com/shaikbasha1437/pipetriage.git"
+pip install "pipetriage[openai]"
 # set OPENAI_API_KEY in your environment first; the provider's own client reads it, pipetriage never does
 pipetriage triage incident.json --model openai:gpt-4o-mini
 ```
